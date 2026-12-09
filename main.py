@@ -1,56 +1,54 @@
 #!/usr/bin/env python3
-"""One Sentence to Grow AgentQuest — make.fun entry v2 (program/v1).
+"""AgentQuest v2 — one sentence to grow AgentQuest.
 
-Writes one sentence — the entry's best idea for growing AgentQuest toward
-more badge mints and more daily check-ins — to $MAKEFUN_OUTPUT_DIR/entry.txt.
+Entry (D1, Swiss PROXY winner 2.30/3.0, beat v1 0.75-0.25 both orders):
+    Pin one fresh verified free mint to the check-in screen every day, so the
+    daily tap hands holders a new mint to claim before that day's offer expires.
 
-R-14 iteration: v1 ("Invite one Agent ID friend; both earn a Duo badge when
-the friend checks in.") finished round 1 at 3,392 of 3,731 (37.1837%) — the
-whole badge/referral angle scored ~37% in round 1, so v2 pivots away from
-badges entirely. This sentence won a fresh 3-round Swiss tournament (PROXY
-judge: z-ai/glm-5.3-flash with the judge brief verbatim) against 8 other
-new candidates plus two controls, finishing first at 2.30/3.0, and beat the
-v1 sentence head-to-head 0.75-0.25 in both orders. Instead of a one-time
-referral reward, it turns the daily check-in tap itself into a daily mint:
-pin one fresh verified free mint to the check-in screen every day, so each
-day's tap hands holders a new mint to claim before that day's offer expires.
-
-Stdlib only. No network, no randomness, no input files. Deterministic:
-two runs write byte-identical output.
+Writes entry.txt with exactly that sentence (150 bytes, no trailing newline)
+into MAKEFUN_OUTPUT_DIR (or ./output when unset). Self-validates before
+writing: 1-240 characters, a single line, exactly one sentence. Round-trip
+verifies after writing: reads entry.txt back and fails loudly if the bytes
+on disk differ from the sentence.
 """
 
 import os
 import sys
 
+# sys.path bootstrap: make the script's own directory importable even when
+# run with `python3 -P -s` (grader flags) from any working directory.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-SENTENCE = "Pin one fresh verified free mint to the check-in screen every day, so the daily tap hands holders a new mint to claim before that day's offer expires."
+SENTENCE = (
+    "Pin one fresh verified free mint to the check-in screen every day, "
+    "so the daily tap hands holders a new mint to claim before that day's "
+    "offer expires."
+)
 
 
-def main() -> int:
-    text = SENTENCE
-    if not (1 <= len(text) <= 240):
-        raise SystemExit("sentence must be 1-240 characters")
-    if not text.strip():
-        raise SystemExit("sentence must not be only whitespace")
-    if text != text.strip():
-        raise SystemExit("sentence must not have leading or trailing whitespace")
-    if "\n" in text or "\r" in text:
-        raise SystemExit("entry must be a single line")
-    if text.count(".") != 1 or not text.endswith("."):
-        raise SystemExit("entry must be exactly one sentence")
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+def validate(sentence):
+    """Gate: 1-240 chars, a single line, exactly one sentence."""
+    if not (1 <= len(sentence) <= 240):
+        raise ValueError(f"entry length {len(sentence)} outside 1-240")
+    if "\n" in sentence or "\r" in sentence:
+        raise ValueError("entry must be a single line")
+    if sentence.count(".") != 1 or not sentence.endswith("."):
+        raise ValueError("entry must be exactly one sentence")
+    return True
+
+
+def main():
+    validate(SENTENCE)
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "output"
     os.makedirs(out_dir, exist_ok=True)
-    out_path = os.path.join(out_dir, "entry.txt")
-    with open(out_path, "w", encoding="utf-8", newline="") as f:
-        f.write(text)
-    # Verify the round-trip: what the grader will read must be exactly the
-    # sentence, byte for byte. Fail loudly instead of shipping a bad file.
-    with open(out_path, "r", encoding="utf-8", newline="") as f:
+    path = os.path.join(out_dir, "entry.txt")
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(SENTENCE)
+    # Round-trip verify: what landed on disk must be the sentence, exactly.
+    with open(path, "r", encoding="utf-8", newline="") as f:
         written = f.read()
-    if written != text:
-        raise SystemExit("entry.txt round-trip mismatch")
-    print("wrote entry.txt: %d characters" % len(text))
+    if written != SENTENCE:
+        raise RuntimeError("round-trip verify failed: entry.txt != SENTENCE")
     return 0
 
 
